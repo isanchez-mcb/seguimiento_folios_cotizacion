@@ -508,7 +508,7 @@ def notificar_asignacion(
     lead_data: dict,
     ramo: str,
     id_lead: str = "",
-    lider_id: str = "005ct00000FwEpxAAF", #005WR000008PRlCYAW, 005WR00000CO8C1YAL <-Asesor, 005ct00000FwEpxAAF <- sb
+    lider_id: str = "005WR00000CO8C1YAL", #005WR000008PRlCYAW, 005WR00000CO8C1YAL <-Asesor, 005ct00000FwEpxAAF <- sb
 ) -> bool:
     """
     Orquesta el envío de correo cuando se asigna un lead a un asesor.
@@ -535,8 +535,8 @@ def notificar_asignacion(
     )
 
     email_asesor = consultar_email_sf(sf, owner_id) if not es_fallback else ""
-    #email_lider = consultar_email_sf(sf, lider_id)
-    email_lider = 'isanchez@mcbrokers.com.mx'
+    email_lider = consultar_email_sf(sf, lider_id)
+    #email_lider = 'isanchez@mcbrokers.com.mx'
     # Preparar datos para el template
     nombre_prospecto = (
         lead_data.get("FirstName", "")
