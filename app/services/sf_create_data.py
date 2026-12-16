@@ -48,6 +48,12 @@ def createLead(sf, lead_data: dict, reintentar_sin_expediente: bool = True) -> t
       reintenta una vez más. Si no hay expediente pero sí Email, se elimina el Email
       y se reintenta una vez.
 
+      Nota de paridad con producción: si había expediente y el reintento sin
+      expediente falla por una razón que NO es "duplicado otra vez por correo", no se
+      lanza un 402 aquí — se deja caer para relanzar la excepción original `e` al
+      final de la función (igual que el createLead de producción). Es el único caso
+      donde el llamador recibe el error crudo de Salesforce en vez de un 402 limpio.
+
     Returns:
         tuple: (lead_result: OrderedDict, duplicate_record_id: str | None)
 
@@ -124,11 +130,9 @@ def createLead(sf, lead_data: dict, reintentar_sin_expediente: bool = True) -> t
                             status_code=402,
                             detail="Ya existe un prospecto con este expediente o este correo, gracias por su interés."
                         )
-
-                raise HTTPException(
-                    status_code=402,
-                    detail="Ya existe un prospecto con este expediente o este correo, gracias por su interés."
-                )
+                # Si la condición de arriba es falsa (el reintento sin expediente falló
+                # por otra razón), se cae aquí sin relanzar: coincide con producción,
+                # que termina relanzando la excepción original `e` al final de la función.
         else:
             # Si no hay expediente pero el duplicado es por email,
             # eliminar el Email y reintentar
@@ -152,6 +156,11 @@ def createLead(sf, lead_data: dict, reintentar_sin_expediente: bool = True) -> t
                     status_code=402,
                     detail="Ya existe un prospecto con este expediente o este correo, gracias por su interés."
                 )
+
+        # Solo se llega aquí si había expediente y el reintento sin expediente falló
+        # por una razón distinta a "duplicado otra vez por correo" (ver nota arriba).
+        print(f"Error al crear el lead: {e}")
+        raise
 
 def crear_nota_generica(id_lead: str, sf, html_content: str, titulo: str) -> bool:
     """
