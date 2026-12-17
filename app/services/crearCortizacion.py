@@ -143,16 +143,49 @@ def buscar_asesor_activo(sf: Salesforce, nombre_cola: str = 'Asesor Telemarketin
         print(f"Error en la busqueda de asesores activos: {e}")
         return []
 
+def buscar_miembros_activos_cola(sf: Salesforce, nombre_cola: str = 'Asesor Telemarketing') -> list:
+    """
+    Segundo tier del carrusel: todos los usuarios ACTIVOS de la cola, sin
+    importar su estado de Omnichannel. Se usa solo cuando buscar_asesor_activo
+    no encuentra a nadie disponible en este momento, para no caer directo al
+    respaldo (y disparar la alerta de asignación manual) cuando el equipo
+    sigue trabajando pero nadie marcó su estado en Omnichannel.
+    """
+    try:
+        query_cola = f"SELECT UserOrGroupId FROM GroupMember Where Group.Name = '{nombre_cola}'"
+        resultado_cola = sf.query(query_cola)
+        ids_cola = [rm['UserOrGroupId'] for rm in resultado_cola['records']]
+
+        if not ids_cola:
+            return []
+
+        ids_in = "','".join(ids_cola)
+        query_activos = f"SELECT Id, Name FROM User WHERE Id IN ('{ids_in}') AND IsActive = true"
+        resultado_activos = sf.query(query_activos)
+
+        miembros = [{'id': u['Id'], 'name': u['Name']} for u in resultado_activos['records']]
+        print(f"Miembros activos de la cola '{nombre_cola}' (sin Omnichannel): {miembros}")
+        return miembros
+
+    except Exception as e:
+        print(f"Error en la busqueda de miembros activos de la cola: {e}")
+        return []
+
 def asignar_propietario_carrusel(sf: Salesforce, lead_source: str = 'Lucia') -> tuple:
     try:
         owners_list = buscar_asesor_activo(sf)
+
+        if not owners_list:
+            print("Nadie disponible en Omni-Channel. Buscando activos de la cola...")
+            owners_list = buscar_miembros_activos_cola(sf)
+
         size = len(owners_list)
-        
+
         if size == 0:
-            print("Omni-Channel vacío. Asignando a director Telemarketing por respaldo.")
+            print("Sin asesores disponibles ni activos en la cola. Asignando a director Telemarketing por respaldo.")
             #return '005WR00000CO8C1YAL', 'Pronto se le asignara un asesor' #Prod Hector, 005WR000008PRlCYAW
             return '005ct00000FwEpxAAF', 'Pronto se le asignara un asesor' #Sandbox
-        
+
         owners_list.sort(key=lambda x: x['id'])
         print(f"DEBUG: Asesores disponibles y ordenados para el carrusel: {owners_list}")
 
@@ -160,7 +193,7 @@ def asignar_propietario_carrusel(sf: Salesforce, lead_source: str = 'Lucia') -> 
 
         query_ultimos = (
             "SELECT OwnerId FROM Lead WHERE CreatedBy.Name = 'Integraciones Desarrollo Digital' "
-            f"AND LeadSource = '{lead_source}' ORDER BY CreatedDate DESC LIMIT 5"
+            f"AND LeadSource = '{lead_source}' ORDER BY CreatedDate DESC LIMIT 20"
         )
         
         last_owners_ids = []
