@@ -115,7 +115,7 @@ def generar_texto(data_cotizacion) -> str:
 
     return "".join(lineas), "".join(descripcion)
 
-def buscar_asesor_activo(sf: Salesforce, nombre_cola: str = 'Asesor Telemarketing') -> str:
+def buscar_asesor_activo(sf: Salesforce, nombre_cola: str = 'Asesor_Telemarketing') -> str: #Sandbox. Prod: 'Asesor Telemarketing'
     try:
         query_cola = f"SELECT UserOrGroupId FROM GroupMember Where Group.Name = '{nombre_cola}'"
         resultado_cola = sf.query(query_cola)
@@ -143,7 +143,7 @@ def buscar_asesor_activo(sf: Salesforce, nombre_cola: str = 'Asesor Telemarketin
         print(f"Error en la busqueda de asesores activos: {e}")
         return []
 
-def buscar_miembros_activos_cola(sf: Salesforce, nombre_cola: str = 'Asesor Telemarketing') -> list:
+def buscar_miembros_activos_cola(sf: Salesforce, nombre_cola: str = 'Asesor_Telemarketing') -> list: #Sandbox. Prod: 'Asesor Telemarketing'
     """
     Segundo tier del carrusel: todos los usuarios ACTIVOS de la cola, sin
     importar su estado de Omnichannel. Se usa solo cuando buscar_asesor_activo
